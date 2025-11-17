@@ -63,17 +63,14 @@ contract AMM is AccessControl{
 	    qtyB = ERC20(tokenB).balanceOf(address(this));
 	
 	    swapAmt = (sellAmount * (10000 - feebps)) / 10000;
-	
+
+		uint256 buyAmount;
 	    if (sellToken == tokenA) {
-	        uint256 newQtyA = qtyA + swapAmt;
-	        uint256 newQtyB = invariant / newQtyA;
-	        uint256 buyAmount = qtyB - newQtyB;
+	        buyAmount = (swapAmt * qtyB) / (qtyA + swapAmt);
 	        require(ERC20(tokenA).transferFrom(msg.sender, address(this), sellAmount), "Sell transfer failed");
 	        require(ERC20(tokenB).transfer(msg.sender, buyAmount), "Buy transfer failed");
 	    } else {
-	        uint256 newQtyB = qtyB + swapAmt;
-	        uint256 newQtyA = invariant / newQtyB;
-	        uint256 buyAmount = qtyA - newQtyA;
+	        buyAmount = (swapAmt * qtyA) / (qtyB + swapAmt);
 	        require(ERC20(tokenB).transferFrom(msg.sender, address(this), sellAmount), "Sell transfer failed");
 	        require(ERC20(tokenA).transfer(msg.sender, buyAmount), "Buy transfer failed");
 	    }
@@ -81,6 +78,8 @@ contract AMM is AccessControl{
 		uint256 new_invariant = ERC20(tokenA).balanceOf(address(this))*ERC20(tokenB).balanceOf(address(this));
 		require( new_invariant >= invariant, 'Bad trade' );
 		invariant = new_invariant;
+
+		emit Swap(sellToken, buyToken, sellAmount, buyAmount);
 	}
 
 	/*
