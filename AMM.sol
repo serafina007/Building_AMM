@@ -57,6 +57,26 @@ contract AMM is AccessControl{
 		uint256 swapAmt;
 
 		//YOUR CODE HERE 
+		address buyToken = sellToken == tokenA ? tokenB : tokenA;
+
+	    qtyA = ERC20(tokenA).balanceOf(address(this));
+	    qtyB = ERC20(tokenB).balanceOf(address(this));
+	
+	    swapAmt = (sellAmount * (10000 - feebps)) / 10000;
+	
+	    if (sellToken == tokenA) {
+	        uint256 newQtyA = qtyA + swapAmt;
+	        uint256 newQtyB = invariant / newQtyA;
+	        uint256 buyAmount = qtyB - newQtyB;
+	        require(ERC20(tokenA).transferFrom(msg.sender, address(this), sellAmount), "Sell transfer failed");
+	        require(ERC20(tokenB).transfer(msg.sender, buyAmount), "Buy transfer failed");
+	    } else {
+	        uint256 newQtyB = qtyB + swapAmt;
+	        uint256 newQtyA = invariant / newQtyB;
+	        uint256 buyAmount = qtyA - newQtyA;
+	        require(ERC20(tokenB).transferFrom(msg.sender, address(this), sellAmount), "Sell transfer failed");
+	        require(ERC20(tokenA).transfer(msg.sender, buyAmount), "Buy transfer failed");
+	    }
 
 		uint256 new_invariant = ERC20(tokenA).balanceOf(address(this))*ERC20(tokenB).balanceOf(address(this));
 		require( new_invariant >= invariant, 'Bad trade' );
@@ -69,6 +89,16 @@ contract AMM is AccessControl{
 	function provideLiquidity( uint256 amtA, uint256 amtB ) public {
 		require( amtA > 0 || amtB > 0, 'Cannot provide 0 liquidity' );
 		//YOUR CODE HERE
+		if (amtA > 0) {
+        require(ERC20(tokenA).transferFrom(msg.sender, address(this), amtA), "TokenA transfer failed");
+		}
+	    if (amtB > 0) {
+	        require(ERC20(tokenB).transferFrom(msg.sender, address(this), amtB), "TokenB transfer failed");
+	    }
+	
+	    if (invariant == 0) {
+	        invariant = ERC20(tokenA).balanceOf(address(this)) * ERC20(tokenB).balanceOf(address(this));
+	    }
 		emit LiquidityProvision( msg.sender, amtA, amtB );
 	}
 
